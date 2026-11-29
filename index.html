@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>État du service · Ergo Interactif</title>
+<meta name="description" content="État du service Ergo Interactif : site, connexion, salle d'attente et séances.">
+<link rel="icon" href="mileo-symbole.png">
+<style>
+@font-face{font-family:'Newsreader';font-weight:400;font-display:swap;src:url(polices/newsreader-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:'Funnel Sans';font-weight:400;font-display:swap;src:url(polices/funnel-sans-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:'Funnel Sans';font-weight:600;font-display:swap;src:url(polices/funnel-sans-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:'Funnel Sans';font-weight:700;font-display:swap;src:url(polices/funnel-sans-latin-700-normal.woff2) format('woff2')}
+:root{--forest:#143527;--leaf:#3f7d50;--ok:#2f7a45;--ok-pale:#e6f1e4;--orange:#9a5a12;--orange-pale:#fbeedd;--rouge:#a3433a;--rouge-pale:#fbeeec;--ink:#132a1f;--muted:#526158;--line:#dbe3d4;--paper:#fffefa;--cream:#f8f7f1}
+*{box-sizing:border-box}
+body{margin:0;background:var(--cream);color:var(--ink);font:400 17px/1.5 'Funnel Sans','Segoe UI',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:var(--forest);text-underline-offset:3px}
+.page{max-width:880px;margin:0 auto;padding:28px 24px 48px}
+header{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.marque{display:inline-flex;align-items:center;gap:10px;font-weight:700;font-size:18px;text-decoration:none;color:var(--forest)}
+.marque img{width:30px;height:auto}
+header a.site{font-size:15px;font-weight:600}
+main{margin-top:36px;display:flex;flex-direction:column;gap:22px}
+.kick{margin:0 0 10px;font-size:13px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--leaf)}
+.bandeau{display:flex;align-items:center;gap:18px;padding:22px 26px;border-radius:22px;background:var(--forest);color:#fff}
+.bandeau .rond{flex:none;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:#2f9e5a}
+.bandeau.perturbe .rond{background:#d88a2b}.bandeau.panne .rond{background:#c2473b}
+.bandeau h1{margin:0;font:400 34px/1.1 Newsreader,Georgia,serif;letter-spacing:-.02em}
+.bandeau p{margin:4px 0 0;font-size:15px;color:#cfe3cf}
+.services{background:var(--paper);border:1.5px solid var(--line);border-radius:22px;overflow:hidden}
+.svc{padding:20px 24px}.svc+.svc{border-top:1px solid #e2e8dc}
+.svc .haut{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.svc b{font-size:18px}.svc .det{font-size:15px;color:var(--muted)}
+.svc .sp{flex:1}
+.pill{display:inline-flex;align-items:center;gap:8px;padding:5px 12px;border-radius:999px;font-size:14px;font-weight:700;background:var(--ok-pale);color:var(--ok)}
+.pill i{width:9px;height:9px;border-radius:50%;background:currentColor}
+.pill.perturbe{background:var(--orange-pale);color:var(--orange)}.pill.panne{background:var(--rouge-pale);color:var(--rouge)}
+.barres{display:flex;gap:3px;margin-top:12px}
+.barres i{flex:1;height:26px;border-radius:3px;background:#3f9a5c}
+.barres i.moyen{background:#e08a3c}.barres i.mauvais{background:#c2473b}.barres i.vide{background:#e3e8df}
+.leg{display:flex;justify-content:space-between;margin-top:6px;font-size:13px;color:#6b776f}
+.incidents{padding:18px 24px;border-radius:18px;background:#f0f4ec}
+.incidents b{font-size:16px}.incidents p{margin:6px 0 0;font-size:15px;color:var(--muted)}
+.contact{margin:0;font-size:15px;color:var(--muted);text-align:center}
+@media (max-width:560px){.bandeau h1{font-size:28px}.barres{gap:2px}.svc{padding:18px}}
+</style>
+</head>
+<body>
+<div class="page">
+<header><a class="marque" href="https://ergointeractif.fr/"><img src="mileo-symbole.png" alt="">Ergo Interactif</a><a class="site" href="https://ergointeractif.fr/">ergointeractif.fr</a></header>
+<main>
+<div><p class="kick">État du service</p>
+<div class="bandeau" id="bandeau"><span class="rond" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+<div><h1 id="titre">Chargement…</h1><p id="sous">Vérifié automatiquement toutes les 30 minutes, de 8 h à 20 h.</p></div></div></div>
+<section class="services" id="services" aria-label="Services"></section>
+<section class="incidents" aria-label="Incidents récents"><b>Incidents récents</b><div id="incidents"><p>Aucun incident ces 30 derniers jours.</p></div></section>
+<p class="contact">Un souci que cette page ne montre pas&nbsp;? Écrivez à <a href="mailto:bonjour@ergointeractif.fr">bonjour@ergointeractif.fr</a></p>
+</main>
+</div>
+<script>
+(function () {
+  var ETAT = { ok: 'Opérationnel', perturbe: 'Perturbé', panne: 'Incident' };
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function jourISO(d) { return new Intl.DateTimeFormat('fr-CA', { timeZone: 'Europe/Paris' }).format(d); }
+  Promise.all([
+    fetch('donnees.json?t=' + Date.now()).then(function (r) { return r.ok ? r.json() : { services: {} }; }).catch(function () { return { services: {} }; }),
+    fetch('incidents.json?t=' + Date.now()).then(function (r) { return r.ok ? r.json() : []; }).catch(function () { return []; })
+  ]).then(function (res) {
+    var d = res[0], inc = res[1], ids = d.ordre || Object.keys(d.services || {}), pire = 'ok', html = '';
+    var jours = []; for (var k = 29; k >= 0; k--) jours.push(jourISO(new Date(Date.now() - k * 86400000)));
+    ids.forEach(function (id) {
+      var s = d.services[id]; if (!s) return;
+      var etat = s.etat || 'ok'; if (etat === 'panne' || (etat === 'perturbe' && pire === 'ok')) pire = etat;
+      var ok = 0, tot = 0, barres = jours.map(function (j) {
+        var x = s.jours[j]; if (!x || !x.total) return '<i class="vide" title="' + j + ' : pas de mesure"></i>';
+        ok += x.ok; tot += x.total; var r = x.ok / x.total;
+        return '<i class="' + (r === 1 ? '' : r >= 0.9 ? 'moyen' : 'mauvais') + '" title="' + j + ' : ' + x.ok + ' sur ' + x.total + '"></i>';
+      }).join('');
+      var pct = tot ? (Math.floor(ok / tot * 1000) / 10).toString().replace('.', ',') + ' %' : '—';
+      html += '<div class="svc"><div class="haut"><b>' + esc(s.nom) + '</b><span class="det">' + esc(s.detail || '') + '</span><span class="sp"></span>'
+        + '<span class="pill ' + etat + '"><i></i>' + ETAT[etat] + '</span></div>'
+        + '<div class="barres" role="img" aria-label="30 derniers jours">' + barres + '</div>'
+        + '<div class="leg"><span>il y a 30 jours</span><span>' + pct + ' sur 30 jours</span><span>aujourd’hui</span></div></div>';
+    });
+    document.getElementById('services').innerHTML = html || '<div class="svc">Première vérification à venir.</div>';
+    var b = document.getElementById('bandeau'); b.className = 'bandeau ' + pire;
+    document.getElementById('titre').textContent = pire === 'ok' ? 'Tout fonctionne' : pire === 'perturbe' ? 'Perturbation en cours' : 'Incident en cours';
+    if (d.derniereVerification) {
+      var t = new Date(d.derniereVerification);
+      var h = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }).format(t);
+      document.getElementById('sous').textContent = 'Vérifié automatiquement toutes les 30 minutes, de 8 h à 20 h · dernière vérification ' + h.replace(':', '\u00a0h\u00a0');
+    }
+    var depuis = jours[0], liste = (inc || []).filter(function (x) { return x && x.date >= depuis; }).sort(function (a, b) { return a.date < b.date ? 1 : -1; });
+    if (liste.length) document.getElementById('incidents').innerHTML = liste.map(function (x) {
+      var dt = new Date(x.date + 'T12:00:00'); var j = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long' }).format(dt);
+      return '<p>' + esc(j) + (x.service ? ' · ' + esc(x.service) : '') + ' · ' + esc(x.texte || '') + '</p>';
+    }).join('');
+  });
+})();
+</script>
+</body>
+</html>
