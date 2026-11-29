@@ -1,4 +1,4 @@
-// Page d'état d'Ergo Interactif : vérification lancée par GitHub Actions toutes les 30 minutes, de 8 h à 20 h (heure de Paris).
+// Page d'état d'Ergo Interactif : vérification lancée par GitHub Actions toutes les heures (toutes les 30 minutes une fois le service ouvert), de 8 h à 20 h (heure de Paris).
 // Aucun prestataire en plus : GitHub (déjà utilisé) fait la vérification et publie la page. Rien de personnel n'est lu ni gardé :
 // seulement « répond / ne répond pas » pour chaque service, par jour, 90 jours.
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';

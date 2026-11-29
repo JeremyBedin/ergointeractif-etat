@@ -1,10 +1,10 @@
-# Page d'état : vérification toutes les 30 minutes, de 8 h à 20 h, heure de Paris (le script ignore les passages hors de cette plage,
+# Page d'état : vérification toutes les heures (30 minutes à l'ouverture du service), de 8 h à 20 h, heure de Paris (le script ignore les passages hors de cette plage,
 # l'horaire de GitHub étant en UTC). Aucun prestataire en plus. Un service qui ne répond pas fait échouer la vérification :
 # GitHub envoie alors un e-mail au propriétaire du dépôt.
 name: Vérification
 on:
   schedule:
-    - cron: '0,30 6-19 * * *'
+    - cron: '7 6-19 * * *'
   workflow_dispatch:
 permissions:
   contents: write
