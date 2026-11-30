@@ -13,7 +13,8 @@ const SERVICES = [
 ];
 const FICHIER = 'donnees.json', GARDER = 90;
 
-const heureParis = Number(new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', hour: 'numeric', hour12: false }).format(new Date()));
+// « en-GB » et non « fr-FR » : en français l'heure s'écrit « 17 h », que Number() ne sait pas lire (la plage n'était donc jamais appliquée).
+const heureParis = Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Paris', hour: '2-digit', hourCycle: 'h23' }).format(new Date()));
 const force = process.argv.includes('--force');
 if (!force && (heureParis < 8 || heureParis >= 20)) { console.log('Hors de la plage 8 h – 20 h (Paris) : rien à faire.'); process.exit(0); }
 

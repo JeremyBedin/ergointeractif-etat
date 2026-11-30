@@ -25,6 +25,8 @@ main{margin-top:36px;display:flex;flex-direction:column;gap:22px}
 .bandeau{display:flex;align-items:center;gap:18px;padding:22px 26px;border-radius:22px;background:var(--forest);color:#fff}
 .bandeau .rond{flex:none;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:#2f9e5a}
 .bandeau.perturbe .rond{background:#d88a2b}.bandeau.panne .rond{background:#c2473b}
+.bandeau.retard .rond{background:#7d8a82}.bandeau .rond .horloge{display:none}.bandeau.retard .rond .coche{display:none}.bandeau.retard .rond .horloge{display:block}
+.services.retard .pill{opacity:.55}
 .bandeau h1{margin:0;font:400 34px/1.1 Newsreader,Georgia,serif;letter-spacing:-.02em}
 .bandeau p{margin:4px 0 0;font-size:15px;color:#cfe3cf}
 .services{background:var(--paper);border:1.5px solid var(--line);border-radius:22px;overflow:hidden}
@@ -50,7 +52,7 @@ main{margin-top:36px;display:flex;flex-direction:column;gap:22px}
 <header><a class="marque" href="https://ergointeractif.fr/"><img src="mileo-symbole.png" alt="">Ergo Interactif</a><a class="site" href="https://ergointeractif.fr/">ergointeractif.fr</a></header>
 <main>
 <div><p class="kick">État du service</p>
-<div class="bandeau" id="bandeau"><span class="rond" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span>
+<div class="bandeau" id="bandeau"><span class="rond" aria-hidden="true"><svg class="coche" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><svg class="horloge" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></span>
 <div><h1 id="titre">Chargement…</h1><p id="sous">Vérifié automatiquement toutes les heures, de 8 h à 20 h.</p></div></div></div>
 <section class="services" id="services" aria-label="Services"></section>
 <section class="incidents" aria-label="Incidents récents"><b>Incidents récents</b><div id="incidents"><p>Aucun incident ces 30 derniers jours.</p></div></section>
@@ -62,6 +64,15 @@ main{margin-top:36px;display:flex;flex-direction:column;gap:22px}
   var ETAT = { ok: 'Opérationnel', perturbe: 'Perturbé', panne: 'Incident' };
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function jourISO(d) { return new Intl.DateTimeFormat('fr-CA', { timeZone: 'Europe/Paris' }).format(d); }
+  // Retard de la vérification : temps écoulé depuis le dernier contrôle, compté seulement entre 8 h et 20 h (heure de Paris),
+  // puisque rien n'est vérifié la nuit. Au-delà de 2 h 30, la page ne dit plus « Tout fonctionne » : elle dit qu'elle n'a pas pu vérifier.
+  var RETARD_MIN = 150;
+  function heureParis(ms) { return Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Paris', hour: '2-digit', hourCycle: 'h23' }).format(new Date(ms))); }
+  function minutesSansControle(depuis, maintenant) {
+    if (!(depuis > 0) || maintenant - depuis > 48 * 3600000) return Infinity;
+    var n = 0; for (var t = depuis; t < maintenant; t += 600000) { var h = heureParis(t); if (h >= 8 && h < 20) n += 10; }
+    return n;
+  }
   Promise.all([
     fetch('donnees.json?t=' + Date.now()).then(function (r) { return r.ok ? r.json() : { services: {} }; }).catch(function () { return { services: {} }; }),
     fetch('incidents.json?t=' + Date.now()).then(function (r) { return r.ok ? r.json() : []; }).catch(function () { return []; })
@@ -83,12 +94,16 @@ main{margin-top:36px;display:flex;flex-direction:column;gap:22px}
         + '<div class="leg"><span>il y a 30 jours</span><span>' + pct + ' sur 30 jours</span><span>aujourd’hui</span></div></div>';
     });
     document.getElementById('services').innerHTML = html || '<div class="svc">Première vérification à venir.</div>';
-    var b = document.getElementById('bandeau'); b.className = 'bandeau ' + pire;
-    document.getElementById('titre').textContent = pire === 'ok' ? 'Tout fonctionne' : pire === 'perturbe' ? 'Perturbation en cours' : 'Incident en cours';
+    var enRetard = !!html && minutesSansControle(d.derniereVerification ? new Date(d.derniereVerification).getTime() : 0, Date.now()) > RETARD_MIN;
+    var b = document.getElementById('bandeau'); b.className = 'bandeau ' + (enRetard && pire === 'ok' ? 'retard' : pire);
+    if (enRetard) { document.getElementById('services').className = 'services retard'; [].forEach.call(document.querySelectorAll('#services .pill'), function (p) { p.title = 'Dernier état connu'; }); }
+    document.getElementById('titre').textContent = pire === 'panne' ? 'Incident en cours' : pire === 'perturbe' ? 'Perturbation en cours' : enRetard ? 'Vérification en retard' : 'Tout fonctionne';
     if (d.derniereVerification) {
       var t = new Date(d.derniereVerification);
       var h = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }).format(t);
-      document.getElementById('sous').textContent = 'Vérifié automatiquement toutes les heures, de 8 h à 20 h · dernière vérification ' + h.replace(':', '\u00a0h\u00a0');
+      document.getElementById('sous').textContent = (enRetard
+        ? 'Le contrôle automatique n’a pas tourné récemment : l’état affiché est le dernier connu, pas forcément l’état actuel'
+        : 'Vérifié automatiquement toutes les heures, de 8 h à 20 h') + ' · dernière vérification ' + h.replace(':', '\u00a0h\u00a0');
     }
     var depuis = jours[0], liste = (inc || []).filter(function (x) { return x && x.date >= depuis; }).sort(function (a, b) { return a.date < b.date ? 1 : -1; });
     if (liste.length) document.getElementById('incidents').innerHTML = liste.map(function (x) {
