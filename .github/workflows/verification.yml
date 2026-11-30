@@ -6,7 +6,7 @@ on:
   schedule:
     # Minute 17 (et non 7) depuis le 30/11/2026 : l'horaire posé à la création du dépôt n'a jamais été pris en compte par GitHub ;
     # modifier la ligne « cron » le fait réenregistrer. La page affiche « Vérification en retard » si aucun contrôle n'arrive.
-    - cron: '17 6-19 * * *'
+    - cron: '27 6-19 * * *'
   workflow_dispatch:
 permissions:
   contents: write
