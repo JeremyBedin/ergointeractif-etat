@@ -9,6 +9,10 @@
     "2026-12-01": {
      "ok": 1,
      "total": 1
+    },
+    "2026-12-02": {
+     "ok": 1,
+     "total": 1
     }
    },
    "nom": "Site",
@@ -23,6 +27,10 @@
      "total": 1
     },
     "2026-12-01": {
+     "ok": 1,
+     "total": 1
+    },
+    "2026-12-02": {
      "ok": 1,
      "total": 1
     }
@@ -41,6 +49,10 @@
     "2026-12-01": {
      "ok": 1,
      "total": 1
+    },
+    "2026-12-02": {
+     "ok": 1,
+     "total": 1
     }
    },
    "nom": "Salle d’attente et séances",
@@ -54,5 +66,5 @@
   "connexion",
   "seances"
  ],
- "derniereVerification": "2026-12-01T08:38:15.600Z"
+ "derniereVerification": "2026-12-02T07:05:44.019Z"
 }
