@@ -1,12 +1,9 @@
-# Page d'état : vérification toutes les heures (30 minutes à l'ouverture du service), de 8 h à 20 h, heure de Paris (le script ignore les passages hors de cette plage,
-# l'horaire de GitHub étant en UTC). Aucun prestataire en plus. Un service qui ne répond pas fait échouer la vérification :
-# GitHub envoie alors un e-mail au propriétaire du dépôt.
+# Page d'état : vérification à la main (onglet Actions → Vérification → Run workflow). Depuis le 04/12/2026, la page vérifie en direct
+# dans le navigateur du visiteur ; cette vérification n'écrit plus que donnees.json, que la page ne lit plus.
 name: Vérification
 on:
-  schedule:
-    # Minute 17 (et non 7) depuis le 30/11/2026 : l'horaire posé à la création du dépôt n'a jamais été pris en compte par GitHub ;
-    # modifier la ligne « cron » le fait réenregistrer. La page affiche « Vérification en retard » si aucun contrôle n'arrive.
-    - cron: '27 6-19 * * *'
+  # 04/12/2026 : plus d'horaire programmé. GitHub ne le lançait qu'une fois par jour, à une heure au hasard ; la page vérifie
+  # désormais en direct, dans le navigateur du visiteur. Cette vérification reste disponible à la main (onglet Actions).
   workflow_dispatch:
 permissions:
   contents: write

@@ -2,8 +2,8 @@
 
 Page d'état du service Ergo Interactif, publiée par GitHub Pages (adresse prévue : `etat.ergointeractif.fr`).
 
-- **Vérification** : `.github/workflows/verification.yml` lance `verifier.mjs` toutes les heures, de 8 h à 20 h (heure de Paris). Il regarde seulement si le site, la connexion et la salle d'attente répondent, et l'écrit dans `donnees.json` (90 jours). Un service qui ne répond pas fait échouer la vérification : GitHub envoie un e-mail.
+- **Vérification en direct** (04/12/2026) : à chaque ouverture de la page (et avec « Vérifier à nouveau »), le navigateur du visiteur contacte le site, `app.ergointeractif.fr/api/sante?profond=1` et `signaling.ergointeractif.fr/sante?profond=1`. Trois petites requêtes par visite, aucun Worker en plus. Les deux adresses de santé autorisent la lecture depuis `etat.ergointeractif.fr` (en-tête CORS posé par les Workers du dépôt `ergointeractif`). La surveillance continue avec alerte par e-mail est faite par un robot de surveillance externe (UptimeRobot), pas par cette page.
+- **Ancienne vérification programmée** : retirée le 04/12/2026 (GitHub ne la lançait qu'une fois par jour). `verifier.mjs` reste lançable à la main (onglet Actions) ; `donnees.json` n'est plus lu par la page.
 - **Incidents** : à écrire à la main dans `incidents.json`, par exemple `[{"date": "2026-12-03", "service": "Vidéo", "texte": "coupures pendant 12 minutes, réglé à 18 h 40."}]`. Ils restent affichés 30 jours.
-- **Vérifier tout de suite** : onglet Actions → Vérification → Run workflow.
 
 Aucun prestataire en plus, aucune donnée personnelle : seulement « répond / ne répond pas ». Le code du service est dans le dépôt privé `ergointeractif`.

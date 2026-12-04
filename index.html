@@ -25,8 +25,10 @@ main{margin-top:36px;display:flex;flex-direction:column;gap:22px}
 .bandeau{display:flex;align-items:center;gap:18px;padding:22px 26px;border-radius:22px;background:var(--forest);color:#fff}
 .bandeau .rond{flex:none;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:#2f9e5a}
 .bandeau.perturbe .rond{background:#d88a2b}.bandeau.panne .rond{background:#c2473b}
-.bandeau.retard .rond{background:#7d8a82}.bandeau .rond .horloge{display:none}.bandeau.retard .rond .coche{display:none}.bandeau.retard .rond .horloge{display:block}
-.services.retard .pill{opacity:.55}
+.bandeau.verif .rond{background:#7d8a82}.bandeau .rond .horloge{display:none}.bandeau.verif .rond .coche{display:none}.bandeau.verif .rond .horloge{display:block}
+.bandeau .txt{flex:1}
+#revoir{flex:none;font:600 15px/1 'Funnel Sans','Segoe UI',system-ui,sans-serif;color:var(--forest);background:#fff;border:0;border-radius:999px;padding:11px 16px;cursor:pointer}
+#revoir:disabled{opacity:.6;cursor:default}#revoir:focus-visible{outline:3px solid #9fd3a9;outline-offset:2px}
 .bandeau h1{margin:0;font:400 34px/1.1 Newsreader,Georgia,serif;letter-spacing:-.02em}
 .bandeau p{margin:4px 0 0;font-size:15px;color:#cfe3cf}
 .services{background:var(--paper);border:1.5px solid var(--line);border-radius:22px;overflow:hidden}
@@ -36,15 +38,11 @@ main{margin-top:36px;display:flex;flex-direction:column;gap:22px}
 .svc .sp{flex:1}
 .pill{display:inline-flex;align-items:center;gap:8px;padding:5px 12px;border-radius:999px;font-size:14px;font-weight:700;background:var(--ok-pale);color:var(--ok)}
 .pill i{width:9px;height:9px;border-radius:50%;background:currentColor}
-.pill.perturbe{background:var(--orange-pale);color:var(--orange)}.pill.panne{background:var(--rouge-pale);color:var(--rouge)}
-.barres{display:flex;gap:3px;margin-top:12px}
-.barres i{flex:1;height:26px;border-radius:3px;background:#3f9a5c}
-.barres i.moyen{background:#e08a3c}.barres i.mauvais{background:#c2473b}.barres i.vide{background:#e3e8df}
-.leg{display:flex;justify-content:space-between;margin-top:6px;font-size:13px;color:#6b776f}
+.pill.perturbe{background:var(--orange-pale);color:var(--orange)}.pill.panne{background:var(--rouge-pale);color:var(--rouge)}.pill.verif{background:#eef1ec;color:#5f6d64}
 .incidents{padding:18px 24px;border-radius:18px;background:#f0f4ec}
 .incidents b{font-size:16px}.incidents p{margin:6px 0 0;font-size:15px;color:var(--muted)}
 .contact{margin:0;font-size:15px;color:var(--muted);text-align:center}
-@media (max-width:560px){.bandeau h1{font-size:28px}.barres{gap:2px}.svc{padding:18px}}
+@media (max-width:560px){.bandeau{flex-wrap:wrap}.bandeau h1{font-size:28px}.svc{padding:18px}}
 </style>
 </head>
 <body>
@@ -53,59 +51,73 @@ main{margin-top:36px;display:flex;flex-direction:column;gap:22px}
 <main>
 <div><p class="kick">État du service</p>
 <div class="bandeau" id="bandeau"><span class="rond" aria-hidden="true"><svg class="coche" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><svg class="horloge" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></span>
-<div><h1 id="titre">Chargement…</h1><p id="sous">Vérifié automatiquement toutes les heures, de 8 h à 20 h.</p></div></div></div>
+<div class="txt"><h1 id="titre">Vérification en cours…</h1><p id="sous">Votre navigateur contacte chaque service.</p></div><button type="button" id="revoir">Vérifier à nouveau</button></div></div>
 <section class="services" id="services" aria-label="Services"></section>
 <section class="incidents" aria-label="Incidents récents"><b>Incidents récents</b><div id="incidents"><p>Aucun incident ces 30 derniers jours.</p></div></section>
 <p class="contact">Un souci que cette page ne montre pas&nbsp;? Écrivez à <a href="mailto:bonjour@ergointeractif.fr">bonjour@ergointeractif.fr</a></p>
 </main>
 </div>
 <script>
+// 04/12/2026 : contrôle EN DIRECT, fait par le navigateur du visiteur à l'ouverture de la page (et par « Vérifier à nouveau »).
+// GitHub ne lançait la vérification programmée qu'une fois par jour : l'état affiché n'était pas celui du moment.
+// 3 petites requêtes par visite, aucun Worker en plus. La surveillance continue (toutes les 5 minutes, alerte par e-mail)
+// est faite par un robot de surveillance externe, pas par cette page.
 (function () {
-  var ETAT = { ok: 'Opérationnel', perturbe: 'Perturbé', panne: 'Incident' };
+  var SERVICES = [
+    { id: 'site', nom: 'Site', detail: 'ergointeractif.fr', url: 'https://ergointeractif.fr/', lisible: false },
+    { id: 'connexion', nom: 'Connexion et comptes', detail: 'espace des ergothérapeutes', url: 'https://app.ergointeractif.fr/api/sante?profond=1', lisible: true },
+    { id: 'seances', nom: 'Salle d’attente et séances', detail: 'arrivée des enfants, mise en relation', url: 'https://signaling.ergointeractif.fr/sante?profond=1', lisible: true }
+  ];
+  var ETAT = { verif: 'Vérification…', ok: 'Opérationnel', perturbe: 'Perturbé', panne: 'Incident' };
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function jourISO(d) { return new Intl.DateTimeFormat('fr-CA', { timeZone: 'Europe/Paris' }).format(d); }
-  // Retard de la vérification : temps écoulé depuis le dernier contrôle, compté seulement entre 8 h et 20 h (heure de Paris),
-  // puisque rien n'est vérifié la nuit. Au-delà de 2 h 30, la page ne dit plus « Tout fonctionne » : elle dit qu'elle n'a pas pu vérifier.
-  var RETARD_MIN = 150;
-  function heureParis(ms) { return Number(new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Paris', hour: '2-digit', hourCycle: 'h23' }).format(new Date(ms))); }
-  function minutesSansControle(depuis, maintenant) {
-    if (!(depuis > 0) || maintenant - depuis > 48 * 3600000) return Infinity;
-    var n = 0; for (var t = depuis; t < maintenant; t += 600000) { var h = heureParis(t); if (h >= 8 && h < 20) n += 10; }
-    return n;
+  function attente(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function appel(url, mode) {
+    var c = new AbortController(), t = setTimeout(function () { c.abort(); }, 10000);
+    return fetch(url + (url.indexOf('?') < 0 ? '?' : '&') + 'v=' + Date.now(), { mode: mode, cache: 'no-store', signal: c.signal })
+      .then(function (r) { clearTimeout(t); return r; }, function (e) { clearTimeout(t); throw e; });
   }
-  Promise.all([
-    fetch('donnees.json?t=' + Date.now()).then(function (r) { return r.ok ? r.json() : { services: {} }; }).catch(function () { return { services: {} }; }),
-    fetch('incidents.json?t=' + Date.now()).then(function (r) { return r.ok ? r.json() : []; }).catch(function () { return []; })
-  ]).then(function (res) {
-    var d = res[0], inc = res[1], ids = d.ordre || Object.keys(d.services || {}), pire = 'ok', html = '';
-    var jours = []; for (var k = 29; k >= 0; k--) jours.push(jourISO(new Date(Date.now() - k * 86400000)));
-    ids.forEach(function (id) {
-      var s = d.services[id]; if (!s) return;
-      var etat = s.etat || 'ok'; if (etat === 'panne' || (etat === 'perturbe' && pire === 'ok')) pire = etat;
-      var ok = 0, tot = 0, barres = jours.map(function (j) {
-        var x = s.jours[j]; if (!x || !x.total) return '<i class="vide" title="' + j + ' : pas de mesure"></i>';
-        ok += x.ok; tot += x.total; var r = x.ok / x.total;
-        return '<i class="' + (r === 1 ? '' : r >= 0.9 ? 'moyen' : 'mauvais') + '" title="' + j + ' : ' + x.ok + ' sur ' + x.total + '"></i>';
-      }).join('');
-      var pct = tot ? (Math.floor(ok / tot * 1000) / 10).toString().replace('.', ',') + ' %' : '—';
-      html += '<div class="svc"><div class="haut"><b>' + esc(s.nom) + '</b><span class="det">' + esc(s.detail || '') + '</span><span class="sp"></span>'
-        + '<span class="pill ' + etat + '"><i></i>' + ETAT[etat] + '</span></div>'
-        + '<div class="barres" role="img" aria-label="30 derniers jours">' + barres + '</div>'
-        + '<div class="leg"><span>il y a 30 jours</span><span>' + pct + ' sur 30 jours</span><span>aujourd’hui</span></div></div>';
+  // ok : le service répond normalement ; perturbe : il répond mais signale un souci (base, mise en relation) ; panne : aucune réponse.
+  function essai(s) {
+    if (!s.lisible) return appel(s.url, 'no-cors').then(function () { return 'ok'; }, function () { return 'panne'; });
+    return appel(s.url, 'cors').then(function (r) {
+      if (r.ok || r.status === 429) return 'ok';                // 429 : trop de contrôles depuis cette adresse, mais le service répond
+      return r.status >= 500 ? 'perturbe' : 'ok';
+    }, function () {
+      // Réponse illisible (navigateur ancien, réglage) : le service répond-il au moins ?
+      return appel(s.url, 'no-cors').then(function () { return 'ok'; }, function () { return 'panne'; });
     });
-    document.getElementById('services').innerHTML = html || '<div class="svc">Première vérification à venir.</div>';
-    var enRetard = !!html && minutesSansControle(d.derniereVerification ? new Date(d.derniereVerification).getTime() : 0, Date.now()) > RETARD_MIN;
-    var b = document.getElementById('bandeau'); b.className = 'bandeau ' + (enRetard && pire === 'ok' ? 'retard' : pire);
-    if (enRetard) { document.getElementById('services').className = 'services retard'; [].forEach.call(document.querySelectorAll('#services .pill'), function (p) { p.title = 'Dernier état connu'; }); }
-    document.getElementById('titre').textContent = pire === 'panne' ? 'Incident en cours' : pire === 'perturbe' ? 'Perturbation en cours' : enRetard ? 'Vérification en retard' : 'Tout fonctionne';
-    if (d.derniereVerification) {
-      var t = new Date(d.derniereVerification);
-      var h = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }).format(t);
-      document.getElementById('sous').textContent = (enRetard
-        ? 'Le contrôle automatique n’a pas tourné récemment : l’état affiché est le dernier connu, pas forcément l’état actuel'
-        : 'Vérifié automatiquement toutes les heures, de 8 h à 20 h') + ' · dernière vérification ' + h.replace(':', '\u00a0h\u00a0');
-    }
-    var depuis = jours[0], liste = (inc || []).filter(function (x) { return x && x.date >= depuis; }).sort(function (a, b) { return a.date < b.date ? 1 : -1; });
+  }
+  function verifier(s) {   // un raté isolé n'est pas une panne : une seconde tentative 3 s plus tard
+    return essai(s).then(function (e) { return e === 'ok' ? e : attente(3000).then(function () { return essai(s); }); });
+  }
+  function dessiner(etats) {
+    document.getElementById('services').innerHTML = SERVICES.map(function (s) {
+      var e = etats[s.id] || 'verif';
+      return '<div class="svc"><div class="haut"><b>' + esc(s.nom) + '</b><span class="det">' + esc(s.detail) + '</span><span class="sp"></span>'
+        + '<span class="pill ' + e + '"><i></i>' + ETAT[e] + '</span></div></div>';
+    }).join('');
+  }
+  var bouton = document.getElementById('revoir');
+  function lancer() {
+    var etats = {}; dessiner(etats); bouton.disabled = true;
+    var b = document.getElementById('bandeau'); b.className = 'bandeau verif';
+    document.getElementById('titre').textContent = 'Vérification en cours…';
+    document.getElementById('sous').textContent = 'Votre navigateur contacte chaque service.';
+    Promise.all(SERVICES.map(function (s) { return verifier(s).then(function (e) { etats[s.id] = e; dessiner(etats); }); })).then(function () {
+      var pire = 'ok'; SERVICES.forEach(function (s) { var e = etats[s.id]; if (e === 'panne' || (e === 'perturbe' && pire === 'ok')) pire = e; });
+      b.className = 'bandeau ' + pire;
+      document.getElementById('titre').textContent = pire === 'panne' ? 'Incident en cours' : pire === 'perturbe' ? 'Perturbation en cours' : 'Tout fonctionne';
+      var h = new Intl.DateTimeFormat('fr-FR', { timeZone: 'Europe/Paris', hour: '2-digit', minute: '2-digit' }).format(new Date());
+      document.getElementById('sous').textContent = 'Vérifié à l’instant, à ' + h.replace(':', ' h ') + (pire === 'ok' ? '' : ' · si vous ne pouvez plus vous connecter, réessayez dans quelques minutes.');
+      bouton.disabled = false;
+    });
+  }
+  bouton.addEventListener('click', lancer);
+  lancer();
+  fetch('incidents.json?t=' + Date.now()).then(function (r) { return r.ok ? r.json() : []; }).catch(function () { return []; }).then(function (inc) {
+    var depuis = jourISO(new Date(Date.now() - 29 * 86400000));
+    var liste = (inc || []).filter(function (x) { return x && x.date >= depuis; }).sort(function (a, b) { return a.date < b.date ? 1 : -1; });
     if (liste.length) document.getElementById('incidents').innerHTML = liste.map(function (x) {
       var dt = new Date(x.date + 'T12:00:00'); var j = new Intl.DateTimeFormat('fr-FR', { day: 'numeric', month: 'long' }).format(dt);
       return '<p>' + esc(j) + (x.service ? ' · ' + esc(x.service) : '') + ' · ' + esc(x.texte || '') + '</p>';
